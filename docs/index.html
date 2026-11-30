@@ -6,14 +6,15 @@
 <title>How PES 2021's online mode came back</title>
 <script>
   try { var t = localStorage.getItem("pes-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-  // redirect old single-page anchors cleanly to the dedicated Play & Host Guide
+  // this site used to carry the install guide and help: old links to those sections go to their new home on GitHub
   (function () {
-    var moved = { play: "guide.html#setup", host: "guide.html#setup", share: "guide.html#setup", join: "guide.html#setup", kickoff: "guide.html#setup",
-      status: "guide.html#setup", help: "guide.html#troubleshooting", playerhelp: "guide.html#troubleshooting", hosthelp: "guide.html#troubleshooting",
-      "faq-far": "guide.html#far-away", "faq-undo": "guide.html#troubleshooting", "faq-switch": "guide.html#setup", "faq-install": "guide.html#hosting",
-      "faq-host": "guide.html#hosting", "faq-thispc": "guide.html#setup" };
+    var gh = "https://github.com/AzrakHQ/pes2021-online-server", srv = gh + "/blob/main/server/README.md";
+    var moved = { play: gh + "#how-to-use", host: gh + "#how-to-use", share: gh + "#how-to-use", join: gh + "#how-to-use", kickoff: gh + "#how-to-use",
+      status: gh + "#what-works", help: srv + "#troubleshooting", playerhelp: srv + "#troubleshooting", hosthelp: srv + "#troubleshooting",
+      "faq-far": srv + "#friends-far-away", "faq-undo": srv + "#hosting-tips", "faq-switch": srv + "#hosting-tips", "faq-install": srv + "#hosting-tips",
+      "faq-host": srv + "#hosting-tips", "faq-thispc": srv + "#the-mod-in-pes-2021-on-the-servers-own-computer" };
     var h = location.hash.slice(1);
-    if (moved[h]) location.replace(moved[h]); else if (/^faq/.test(h)) location.replace("guide.html#troubleshooting");
+    if (moved[h]) location.replace(moved[h]); else if (/^faq/.test(h)) location.replace(gh + "#faq");
   })();
 </script>
 <meta name="description" content="Konami switched off PES 2021's online servers. This is how a new one was rebuilt from the game itself: what the game sends, what it expects back, and how the server answers.">
@@ -254,7 +255,7 @@ footer p { max-width: 46em; margin: 0 auto; } footer p a { color: var(--muted); 
           <a class="btn primary" href="#story">Read the story</a>
           <a class="btn plain" href="#inside">How the server works</a>
         </div>
-        <p class="playline">Already hosting? Jump to <a href="guide.html#cups">knockout cups</a>, <a href="guide.html#squads">option files &amp; patches</a>, or <a href="guide.html#troubleshooting">troubleshooting</a>.</p>
+        <p class="playline">Just want to play? <a href="https://github.com/AzrakHQ/pes2021-online-server#how-to-use">The four steps are on GitHub.</a></p>
       </div>
       <figure class="first" role="img" aria-label="The first message a real copy of the game sent: 152 unreadable bytes, which unwrap to a request for the server list, CMD_GET_SVRLIST.">
         <p class="cap">What the game sent · first 40 of 152 bytes</p>
@@ -502,7 +503,7 @@ answer with a 16-byte key
       <a class="deep" href="functions.html"><b>How every online function works</b><span>The rules the game holds a server to, then relay, match flow, results, rooms, co-op, cups, Live Update, every error code and all 433 server commands.</span><i>Read it →</i></a>
       <a class="deep" href="https://github.com/AzrakHQ/pes2021-online-server"><b>The source code</b><span>The server, the mod and the tools, open source under the MIT license.</span><i>On GitHub →</i></a>
     </div>
-    <p class="playnote">Want to inspect the code or contribute? <a href="https://github.com/AzrakHQ/pes2021-online-server">Browse the repo on GitHub</a> or read <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/server/README.md">server/README.md</a>.</p>
+    <p class="playnote">Want to play? <a href="https://github.com/AzrakHQ/pes2021-online-server#how-to-use">The README has the four steps</a>, and help is in the <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/server/README.md#troubleshooting">troubleshooting guide</a>.</p>
   </div>
 </section>
 
@@ -512,10 +513,9 @@ answer with a 16-byte key
 <footer>
   <div class="wrap">
     <nav aria-label="Project links">
-      <a href="guide.html">Play &amp; Host Guide</a>
-      <a href="protocol.html">Protocol write-up</a>
-      <a href="functions.html">Reference</a>
       <a href="https://github.com/AzrakHQ/pes2021-online-server">GitHub</a>
+      <a href="protocol.html">Technical write-up</a>
+      <a href="functions.html">Online functions</a>
       <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/LICENSE">MIT license</a>
     </nav>
     <p>A fan preservation project by <a href="https://github.com/AzrakHQ">Azrak</a>, made by Mohamed Ali Rashad. No game files are included: every player needs their own copy of PES 2021 on Steam. Not affiliated with Konami; PES and eFootball are trademarks of Konami. The mod includes <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/server/mod/minhook/LICENSE.txt">MinHook</a> (BSD-2-Clause), Monocypher (CC0/BSD-2-Clause) and musl's math functions (MIT). Thanks to <a href="https://github.com/Nikow5/Pes2021PrivateServer">Nikow5's PES 2021 server work</a> and the MGSV / MGO3 server-emulator community for prior research.</p>

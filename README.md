@@ -15,16 +15,6 @@
   <img alt="Players: Windows, Linux or Steam Deck" src="https://img.shields.io/badge/players-Windows%20%C2%B7%20Linux%20%C2%B7%20Steam%20Deck-3ccf8e?style=flat&labelColor=0d1014&color=3ccf8e">
 </p>
 
-<p align="center">
-  <a href="https://azrakhq.github.io/pes2021-online-server/guide.html"><b>Play &amp; Host Guide</b></a>
-  &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://azrakhq.github.io/pes2021-online-server/"><b>How It Works</b></a>
-  &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://azrakhq.github.io/pes2021-online-server/guide.html#troubleshooting"><b>Troubleshooting</b></a>
-  &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="server/README.md"><b>For Developers</b></a>
-</p>
-
 ## What works
 
 ### Game modes
@@ -89,8 +79,6 @@ Go to **eFootball → Quick Match**. The first time you connect, the game asks f
   <img src="docs/step4-light.webp" alt="Matchmaking pairs karim and dani, then the match kicks off in the stadium." width="88%">
 </picture></p>
 
-> Want to run knockout cups, load an option file or patch, or set up Tailscale for friends behind CGNAT? Read the **[Play & Host Guide](https://azrakhq.github.io/pes2021-online-server/guide.html)**.
-
 ## FAQ
 
 <details><summary><b>Is it free? Do I need an account?</b></summary>
@@ -100,12 +88,13 @@ Free and open source (MIT). No accounts: each copy of the mod is one player, and
 
 <details><summary><b>Can friends outside my home join?</b></summary>
 
-Yes. The server opens your router's ports automatically using UPnP and includes a built-in relay. If it warns about closed ports or CGNAT, see the [networking &amp; Tailscale guide](https://azrakhq.github.io/pes2021-online-server/guide.html#far-away).
+Yes. The server opens your router's ports by itself (UPnP). If it says "Router ports are closed", turn on **UPnP** in
+your router settings and start the server again, or forward the ports it lists.
 </details>
 
 <details><summary><b>A friend can't connect</b></summary>
 
-Make sure the host's server is running. The mod logs what it tried to `pes2021-online.log` in the game folder. See [Troubleshooting](https://azrakhq.github.io/pes2021-online-server/guide.html#troubleshooting).
+The host's server has to be running. The mod writes what it tried to `pes2021-online.log` in the game folder.
 </details>
 
 <details><summary><b>The match ends right after kick-off</b></summary>
@@ -128,6 +117,12 @@ Yes. Go to admin page → **Server** → **Discord** and paste a channel's webho
 No. It touches nothing outside the game folder and never modifies `PES2021.exe`. To uninstall, just delete `dinput8.dll`.
 </details>
 
+<details><summary><b>Something else is broken</b></summary>
+
+Run the install line again: it repairs the server and keeps players and results.
+More fixes: [Troubleshooting](server/README.md#troubleshooting).
+</details>
+
 <details><summary><b>What doesn't work yet?</b></summary>
 
 myClub, official Konami events/rankings, and Online Co-op with two or three humans on the same side.
@@ -136,15 +131,13 @@ myClub, official Konami events/rankings, and Online Co-op with two or three huma
 <br>
 
 <p align="center">
-  <a href="https://azrakhq.github.io/pes2021-online-server/guide.html"><b>Play &amp; Host Guide</b></a>
+  <a href="https://azrakhq.github.io/pes2021-online-server/"><b>How it works</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://azrakhq.github.io/pes2021-online-server/"><b>How It Works</b></a>
+  <a href="server/README.md#hosting-tips"><b>Hosting tips</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://azrakhq.github.io/pes2021-online-server/protocol.html"><b>Protocol Write-up</b></a>
+  <a href="server/README.md"><b>For developers</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="server/README.md"><b>For Developers</b></a>
-  &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="LICENSE"><b>MIT License</b></a>
+  <a href="LICENSE"><b>MIT license</b></a>
 </p>
 
 <p align="center"><sub>A fan preservation project by <a href="https://github.com/AzrakHQ">Azrak</a>. Not affiliated with Konami.</sub></p>
