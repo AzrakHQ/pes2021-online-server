@@ -6,15 +6,14 @@
 <title>How PES 2021's online mode came back</title>
 <script>
   try { var t = localStorage.getItem("pes-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-  // this site used to carry the install guide and help: old links to those sections go to their new home on GitHub
+  // redirect old single-page anchors cleanly to the dedicated Play & Host Guide
   (function () {
-    var gh = "https://github.com/AzrakHQ/pes2021-online-server", srv = gh + "/blob/main/server/README.md";
-    var moved = { play: gh + "#how-to-use", host: gh + "#how-to-use", share: gh + "#how-to-use", join: gh + "#how-to-use", kickoff: gh + "#how-to-use",
-      status: gh + "#what-works", help: srv + "#troubleshooting", playerhelp: srv + "#troubleshooting", hosthelp: srv + "#troubleshooting",
-      "faq-far": srv + "#friends-far-away", "faq-undo": srv + "#hosting-tips", "faq-switch": srv + "#hosting-tips", "faq-install": srv + "#hosting-tips",
-      "faq-host": srv + "#hosting-tips", "faq-thispc": srv + "#the-mod-in-pes-2021-on-the-servers-own-computer" };
+    var moved = { play: "guide.html#setup", host: "guide.html#setup", share: "guide.html#setup", join: "guide.html#setup", kickoff: "guide.html#setup",
+      status: "guide.html#setup", help: "guide.html#troubleshooting", playerhelp: "guide.html#troubleshooting", hosthelp: "guide.html#troubleshooting",
+      "faq-far": "guide.html#far-away", "faq-undo": "guide.html#troubleshooting", "faq-switch": "guide.html#setup", "faq-install": "guide.html#hosting",
+      "faq-host": "guide.html#hosting", "faq-thispc": "guide.html#setup" };
     var h = location.hash.slice(1);
-    if (moved[h]) location.replace(moved[h]); else if (/^faq/.test(h)) location.replace(gh + "#faq");
+    if (moved[h]) location.replace(moved[h]); else if (/^faq/.test(h)) location.replace("guide.html#troubleshooting");
   })();
 </script>
 <meta name="description" content="Konami switched off PES 2021's online servers. This is how a new one was rebuilt from the game itself: what the game sends, what it expects back, and how the server answers.">
@@ -235,9 +234,10 @@ footer p { max-width: 46em; margin: 0 auto; } footer p a { color: var(--muted); 
       <span>PES 2021 Online Server</span>
     </a>
     <ul>
-      <li><a href="#story">The story</a></li>
-      <li><a href="#inside">How it works</a></li>
-      <li><a href="#deeper">Go deeper</a></li>
+      <li><a href="guide.html">Guide</a></li>
+      <li><a href="#story">Story</a></li>
+      <li><a href="protocol.html">Protocol</a></li>
+      <li><a href="functions.html">Reference</a></li>
       <li><a class="gh" href="https://github.com/AzrakHQ/pes2021-online-server" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></li>
     </ul>
     <button class="theme" id="theme" type="button" aria-label="Dark theme" aria-pressed="false"></button>
@@ -252,10 +252,10 @@ footer p { max-width: 46em; margin: 0 auto; } footer p a { color: var(--muted); 
         <h1>How PES 2021's online mode came back</h1>
         <p class="lead">Konami switched off the servers, and every online mode went dark. This is how a new server was rebuilt from the game itself: what it sends, what it expects back, and how two players end up in a match again.</p>
         <div class="ctas">
-          <a class="btn primary" href="#story">Read the story</a>
-          <a class="btn plain" href="#inside">How the server works</a>
+          <a class="btn primary" href="guide.html">Play &amp; Host Guide</a>
+          <a class="btn plain" href="#story">Read the story</a>
         </div>
-        <p class="playline">Just want to play? <a href="https://github.com/AzrakHQ/pes2021-online-server#how-to-use">The four steps are on GitHub.</a></p>
+        <p class="playline">Already hosting? Jump to <a href="guide.html#cups">knockout cups</a>, <a href="guide.html#squads">option files &amp; patches</a>, or <a href="guide.html#troubleshooting">troubleshooting</a>.</p>
       </div>
       <figure class="first" role="img" aria-label="The first message a real copy of the game sent: 152 unreadable bytes, which unwrap to a request for the server list, CMD_GET_SVRLIST.">
         <p class="cap">What the game sent · first 40 of 152 bytes</p>
@@ -271,8 +271,8 @@ fe 7d a2 6a ad ef 0d 0e 3e b0 f4 85 …</pre>
     </div>
     <ul class="numbers">
       <li><b>14 hours</b><span>from the first message to a full 90-minute match</span></li>
-      <li><b>433</b><span>server commands mapped from the game</span></li>
-      <li><b>398</b><span>reply formats read straight out of its code</span></li>
+      <li><b>118 / 433</b><span>server commands implemented from the game's code</span></li>
+      <li><b>398</b><span>reply formats read straight out of the binary</span></li>
       <li><b>1 file</b><span>is all a player adds to their game</span></li>
     </ul>
   </div>
@@ -425,11 +425,11 @@ answer with a 16-byte key
       <article class="ch" id="ch-rest">
         <span class="when">After that</span>
         <h3>Mapping everything else</h3>
-        <ul class="viz mods" aria-label="Modes working on the server">
-          <li>Quick Match</li><li>Friendly Match Lobby</li><li>Online Divisions</li><li>Matchday</li><li>Online Co-op</li><li>Friends Cup</li><li>Match replays</li><li>Relay for blocked routers</li>
+        <ul class="viz mods" aria-label="Modes and features working on the server">
+          <li>Quick Match</li><li>Friendly Match Lobby</li><li>Online Divisions</li><li>Matchday</li><li>Online Co-op</li><li>Knockout Cups &amp; Bracket</li><li>Trophy Ceremony</li><li>Match Replays</li><li>Option Files &amp; Patches Online</li><li>Extra Update Graphics</li><li>Game Data Editor</li><li>Built-in TURN Relay</li>
         </ul>
-        <p>With the basics working, the rest of the game's online code was read end to end: all 433 server commands, what each one expects, and 186 places that report an error. A small toolkit indexes the game's 37 MB of code in about 10 seconds to find them. Each mode above was then built from that map and tested in the real game.</p>
-        <p class="aside">Still to come: myClub, events, and 2v2 or 3v3 co-op. <a href="https://github.com/AzrakHQ/pes2021-online-server/issues/new?template=test-report.md">Testers are welcome.</a></p>
+        <p>With the basics working, the rest of the game's online code was read end to end: all 433 server commands, what each one expects, and 186 error-report sites. Each mode above was built from that map and tested live—including custom knockout cups that open Konami's own bracket screen and trophy ceremony, and automatic conversion of option files and community patches into Live Updates and Extra Updates so every friend plays with the same squads and graphics.</p>
+        <p class="aside">Still to come: myClub, official events, and 2v2 or 3v3 co-op. <a href="https://github.com/AzrakHQ/pes2021-online-server/issues/new?template=test-report.md">Testers are welcome.</a></p>
       </article>
     </div>
   </div>
@@ -486,8 +486,8 @@ answer with a 16-byte key
       <article class="piece"><span class="port">TURN over TLS · DTLS</span><h4>The relay</h4><p>When two players' routers block a direct link, the game asks for a relay. The server has one built in, and passes the match traffic between the two players itself. It serves this server's players only.</p><a class="more" href="functions.html#net">Connecting players →</a></article>
       <article class="piece"><span class="port">After the match</span><h4>Results and rankings</h4><p>Scores from both games, counted once: Last 20 results, ratings, Online Divisions, Matchday points, the monthly Friends Cup and recorded replays.</p><a class="more" href="functions.html#results">Results →</a></article>
       <article class="piece"><span class="port">Identity</span><h4>A key per server</h4><p>A secret key made on the first start. Each copy of the mod carries the public half and connects only to a server that signs its challenge.</p><a class="more" href="https://github.com/AzrakHQ/pes2021-online-server/tree/main/server/mod">The mod's code →</a></article>
-      <article class="piece"><span class="port">Messages</span><h4>Talking to players</h4><p>News in the game's Online Information, a box before Quick Match, the game's own "maintenance soon" warning, and a reason when someone is kicked.</p><a class="more" href="protocol.html#messages">Messages →</a></article>
-      <article class="piece"><span class="port">HTTP 8080</span><h4>The host's side</h4><p>Opens the router's ports by itself (UPnP), spots internet connections that can't take visitors (CGNAT), and follows the network when it changes. It runs the admin page: live matches, a league table with seasons, daily backups, Discord notices, and one-click updates that undo themselves if a new version doesn't start.</p><a class="more" href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/server/README.md">Server internals →</a></article>
+      <article class="piece"><span class="port">Live &amp; Extra Updates</span><h4>Squads, patches &amp; graphics</h4><p>Converts an option file (<code>EDIT00000000</code>), community patch CPK, or edits from the admin Game Data editor into official Live Updates and Extra Updates so every friend stays in sync.</p><a class="more" href="guide.html#squads">Squads &amp; graphics →</a></article>
+      <article class="piece"><span class="port">HTTP 8080</span><h4>The host's side</h4><p>Opens router ports via UPnP, spots CGNAT, and runs the admin page: live matches, knockout cups with Konami's bracket and trophy ceremony, daily backups, Discord notices, and self-healing updates.</p><a class="more" href="guide.html#hosting">Host guide →</a></article>
     </div>
   </div>
 </section>
@@ -495,13 +495,13 @@ answer with a 16-byte key
 <section id="deeper" class="alt">
   <div class="wrap">
     <h2>Go deeper</h2>
-    <p class="sub">Every finding, with the places in the game's code that back it up.</p>
+    <p class="sub">Whether you want to play tonight or build on the server, everything has its own home.</p>
     <div class="deeper">
-      <a class="deep" href="protocol.html"><b>Technical write-up</b><span>The message format, encryption, the login chain, matchmaking, error codes and how each was found.</span><i>Read it →</i></a>
-      <a class="deep" href="functions.html"><b>How every online function works</b><span>Relay, match flow, results, rooms, co-op, menus, and a catalogue of all 433 server commands.</span><i>Read it →</i></a>
-      <a class="deep" href="https://github.com/AzrakHQ/pes2021-online-server"><b>The source code</b><span>The server, the mod and the tools, open source under the MIT license.</span><i>On GitHub →</i></a>
+      <a class="deep" href="guide.html"><b>Play &amp; Host Guide</b><span>4-step setup, knockout cups, option files &amp; patches, Tailscale, and troubleshooting.</span><i>Open guide →</i></a>
+      <a class="deep" href="protocol.html"><b>Protocol write-up</b><span>Wire format, Blowfish encryption, login chain, matchmaking, Live/Extra Updates, and error codes.</span><i>Read it →</i></a>
+      <a class="deep" href="functions.html"><b>Functions &amp; command reference</b><span>Every online system explained, searchable error-code lookup, and all 433 server commands.</span><i>Explore reference →</i></a>
     </div>
-    <p class="playnote">Want to play? <a href="https://github.com/AzrakHQ/pes2021-online-server#how-to-use">The README has the four steps</a>, and help is in the <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/server/README.md#troubleshooting">troubleshooting guide</a>.</p>
+    <p class="playnote">Want to inspect the code or contribute? <a href="https://github.com/AzrakHQ/pes2021-online-server">Browse the repo on GitHub</a> or read <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/server/README.md">server/README.md</a>.</p>
   </div>
 </section>
 
@@ -511,9 +511,10 @@ answer with a 16-byte key
 <footer>
   <div class="wrap">
     <nav aria-label="Project links">
+      <a href="guide.html">Play &amp; Host Guide</a>
+      <a href="protocol.html">Protocol write-up</a>
+      <a href="functions.html">Reference</a>
       <a href="https://github.com/AzrakHQ/pes2021-online-server">GitHub</a>
-      <a href="protocol.html">Technical write-up</a>
-      <a href="functions.html">Online functions</a>
       <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/LICENSE">MIT license</a>
     </nav>
     <p>A fan preservation project by <a href="https://github.com/AzrakHQ">Azrak</a>, made by Mohamed Ali Rashad. No game files are included: every player needs their own copy of PES 2021 on Steam. Not affiliated with Konami; PES and eFootball are trademarks of Konami. The mod includes <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/server/mod/minhook/LICENSE.txt">MinHook</a> (BSD-2-Clause), Monocypher (CC0/BSD-2-Clause) and musl's math functions (MIT). Thanks to <a href="https://github.com/Nikow5/Pes2021PrivateServer">Nikow5's PES 2021 server work</a> and the MGSV / MGO3 server-emulator community for prior research.</p>

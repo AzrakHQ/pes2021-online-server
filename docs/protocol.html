@@ -114,13 +114,13 @@ main p,main li,main dd{overflow-wrap:break-word}
 <a class="skip" href="#main">Skip to content</a>
 <header class="site"><div class="in">
   <a class="logo" href="./" aria-label="PES 2021 Online, main page"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0c4a37"/><polygon points="16,9 22.7,13.9 20.1,21.8 11.9,21.8 9.3,13.9" fill="#fff"/></svg><span>PES 2021 Online</span></a>
-  <nav aria-label="Main" style="margin-left:auto"><ul><li><a href="./#story">Story</a></li><li><a href="./#inside">How it works</a></li><li class="here"><a href="protocol.html" aria-current="page">Write-up</a></li><li><a href="functions.html">Functions</a></li><li><a href="https://github.com/AzrakHQ/pes2021-online-server">GitHub</a></li></ul></nav>
+  <nav aria-label="Main" style="margin-left:auto"><ul><li><a href="guide.html">Guide</a></li><li><a href="./#story">Story</a></li><li class="here"><a href="protocol.html" aria-current="page">Protocol</a></li><li><a href="functions.html">Reference</a></li><li><a href="https://github.com/AzrakHQ/pes2021-online-server">GitHub</a></li></ul></nav>
   <button class="theme" id="theme" type="button" aria-label="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </div></header>
 <main id="main" tabindex="-1">
-<h1>Technical write-up: how PES 2021 talks to its servers</h1>
-<p class="sub">The network protocol of eFootball PES 2021 (1.01.00, Steam), reverse-engineered as far as login, the network test and Quick Match need it, as implemented by this project's server. Last update: <b>2026-11-05</b>.</p>
-<div class="plain"><b>In plain words:</b> the game connects to a "gate" server on TCP port 10000 and exchanges small messages written in MessagePack, each compressed, encrypted with Blowfish and sealed with a checksum. A few extra requests go over HTTP and HTTPS, and a STUN check measures your network. Matches themselves run directly between the two players. The <a href="./#inside">main page tells the story</a>; this page has the details for developers: byte layouts, keys, every command and the code addresses they were found at. Everything beyond Quick Match (relay, rooms, results, co-op, menus) is on <a href="functions.html">How the online functions work</a>.</div>
+<h1>Protocol write-up: how PES 2021 talks to its servers</h1>
+<p class="sub">The reverse-engineered network protocol of eFootball PES 2021 (1.01.00, Steam), as implemented by this project's server and mod (<code>dinput8.dll</code> 0.8.2). Updated: <b>2026-11-30</b>.</p>
+<div class="plain"><b>In plain words:</b> PES 2021 connects to a "gate" server on TCP port 10000 and exchanges MessagePack commands—compressed, encrypted with Blowfish, and sealed with MD5. Extra requests (Steam auth, rankings, Live Updates, replays) go over HTTP/HTTPS, and a STUN check tests the player's network. Matches run peer-to-peer between the two games (or via the server's built-in TURN/DTLS relay). Looking to set up or play? See the <a href="guide.html">Play &amp; Host Guide</a>. For every online subsystem and the searchable 433-command catalogue, see <a href="functions.html">Online Functions &amp; Reference</a>.</div>
 
 <div class="legend">
   <span class="pair"><span class="tag t-ok">LIVE</span><span class="sub" style="margin:0">verified against the real client</span></span>
@@ -147,8 +147,9 @@ main p,main li,main dd{overflow-wrap:break-word}
   <div class="stat"><b>Matchmaking + P2P</b><span class="t-ok">✔ paired, peers connected, both in the online Match Menu</span></div>
   <div class="stat"><b>Online match</b><span class="t-ok">✔ kick-off, both halves, half-time, fouls/cards, clocks in sync</span></div>
   <div class="stat"><b>Relay for blocked routers</b><span class="t-ok">✔ built in: TURN over TLS, then DTLS in the game's framing; a match was played over it alone</span></div>
-  <div class="stat"><b>Other modes</b><span class="t-ok">✔ Friendly Match Lobby, Online Divisions, Matchday, Online Co-op (one player a side), Friends Cup, replays</span></div>
-  <div class="stat"><b>Deployment</b><span class="t-ok">✔ one program for Linux (x64, arm64); server identity key created on first start</span></div>
+  <div class="stat"><b>Other modes</b><span class="t-ok">✔ Friendly Match Lobby, Online Divisions, Matchday, Online Co-op (1 human/side), Knockout Cups (bracket + trophy ceremony), Match Replays</span></div>
+  <div class="stat"><b>Squads &amp; graphics</b><span class="t-ok">✔ Live Update (option files, patch CPKs, admin Game Data editor) &amp; Extra Update graphics over HTTPS</span></div>
+  <div class="stat"><b>Deployment</b><span class="t-ok">✔ Single Linux binary (x64, arm64); Ed25519 server identity; mod 0.8.2</span></div>
 </div>
 
 <p class="totop"><a href="#contents">↑ Back to contents</a></p>
@@ -236,7 +237,13 @@ main p,main li,main dd{overflow-wrap:break-word}
 <h2 id="login">Login sequence (live)</h2>
 <div class="panel">
 <ol>
-  <li><b>Player id (our mod 0.3.0+, not the game)</b>: before the game's first frame on each tcp/10000 connection the mod sends one line <code>PESID1 &lt;32 hex&gt;\n</code> (40 bytes), a hash of a random secret in <code>pes2021-online.ini</code> and the PC's MachineGuid. It does so only when <code>/mod/hello</code> answered version 2 or newer. Mod 0.4.0 asks <code>v=3</code>; a version-3 server gets <code>PESID2 &lt;32 hex&gt; math1\n</code> instead, meaning the game uses the mod's own <code>sinf</code>/<code>powf</code>/<code>atan2f</code>/<code>qsort</code>… (Microsoft's and Wine's differ in the last bits, which ended a Windows-vs-Proton match at kick-off with SYNC_FAILED / RMYN393), and matchmaking pairs only games with the same setting. Mod 0.5.0 adds <code>coop1</code> (<code>PESID2 &lt;32 hex&gt; math1 coop1\n</code>) when its Online Co-op fix is in (two hooks on the game's 1.01.00 co-op code); co-op matchmaking pairs only such games. The server stores accounts by it (<code>m:&lt;id&gt;</code>) instead of the game's username, which comes from the Steam ID and is the same in every copy that doesn't run through Steam. The game's frames start with 0x5b (XOR), so the line can't be mistaken for one.</li>
+  <li><b>Mod preface (<code>dinput8.dll</code> 0.3.0+, not the game):</b> before the game's first frame on TCP 10000, the mod sends a single plaintext line identifying the install and its active capabilities:
+    <ul>
+      <li><code>PESID1 &lt;32 hex&gt;\n</code> (mod 0.3.0+) — stable per-PC install ID (hash of a local secret in <code>pes2021-online.ini</code> + <code>MachineGuid</code>), stored by the server as <code>m:&lt;id&gt;</code> so non-Steam copies don't collide.</li>
+      <li><code>PESID2 &lt;32 hex&gt; &lt;flags…&gt;\n</code> (mod 0.4.0+) — adds capability flags: <code>math1</code> (cross-platform musl math so Windows and Proton stay bit-identical), <code>coop1</code> (mod 0.5.0+ Online Co-op P2P hooks), and cup/UI hooks in newer versions (trophy ceremony 0.7.0+, bracket screen 0.8.0+ via <code>/mod/final</code> and <code>/mod/bracket</code>).</li>
+      <li>The game's own frames always start with <code>0x5b</code> (XOR), so the preface line is unambiguous.</li>
+    </ul>
+  </li>
   <li><b>GATE</b> (tcp/10000): CMD_GET_SVRLIST → CMD_GET_URLLIST → CMD_GET_SVRVERSION → CMD_GET_SVRTIME → CMD_GET_EULA_NATION_LIST → CMD_GET_EULA_NATION_CODE → CMD_DISCONNECT <code>logoutstat=MOV</code>. A second gate session fetches CMD_GET_GLOBALINFOTITLELIST. <span class="tag t-ok">LIVE</span></li>
   <li>First run only: Country/Region picker (from our nation list) and Terms of Use screen (documents opened via ShellExecute on URL-list entries EULA_*). Persisted locally once a full login succeeds. <span class="tag t-ok">LIVE</span></li>
   <li><b>HTTP</b> POST to the URL-list entry <code>AUTH_STEAM</code>: form <code>msgid=CMD_AUTH_STEAM&amp;rqid=0&amp;urltype=AUTH_STEAM&amp;steamid=…&amp;package_type=DEFAULT</code>; reply is a raw <b>msgpack</b> map (JSON is rejected with C_GKCC_0008_200). <span class="tag t-ok">LIVE</span></li>
@@ -308,7 +315,7 @@ main p,main li,main dd{overflow-wrap:break-word}
 <tr><td>CMD_GET_URLLIST</td><td>svrtype, client, lang</td><td>result, url_num, ulist[ type, url ]</td><td><span class="tag t-ok">LIVE</span></td></tr>
 <tr><td>CMD_AUTH_STEAM (HTTP form), CMD_LOGIN</td><td>steamid, package_type / username, hash, platform, sku</td><td>result (raw msgpack map)</td><td><span class="tag t-ok">LIVE</span></td></tr>
 <tr><td>Matchmaking: CMD_START_MATCHING, CMD_WATCH_MATCHING …</td><td colspan="2">see <a href="#mm2">Matchmaking protocol</a> and <a href="#mmlive">Matchmaking — live</a></td><td><span class="tag t-ok">LIVE</span></td></tr>
-<tr><td>CMD_GET_LOBBYLIST, CMD_JOIN_LOBBY, CMD_CREATEJOIN_ROOM, CMD_JOIN_ROOM_NTL</td><td colspan="2">field names known from the parsers; not used by Quick Match, not implemented yet</td><td><span class="tag t-unk">UNKNOWN</span></td></tr>
+<tr><td>CMD_GET_LOBBYLIST, CMD_JOIN_LOBBY, CMD_CREATEJOIN_ROOM, CMD_JOIN_ROOM_NTL</td><td colspan="2">Friendly Match Lobby rooms; implemented in <code>pesrooms.py</code> (<a href="functions.html#rooms">details</a>)</td><td><span class="tag t-ok">LIVE</span></td></tr>
 </table></div>
 <p class="sub">Result codes: <code>NOERR</code>, <code>ERR_NOTFOUND</code>, <code>ERR_LOGIN_FAILED</code>, <code>ERR_DIFFERENT_PATCHVERSION</code>, <code>ERR_SERVERNOTREADY</code>, … Server types: <code>GATE</code>, <code>ACCOUNT</code>, <code>MENU</code>, <code>VDPCHAT</code>.</p>
 
@@ -421,8 +428,9 @@ main p,main li,main dd{overflow-wrap:break-word}
 <tr><td class="mono">server/pesserver/announce.py</td><td>news list and pop-up, box before Quick Match, restart warning, kick notes (state in <code>announce.json</code>)</td></tr>
 <tr><td class="mono">server/pesserver/events.py · gamesetup.py</td><td>admin page data (online, live phases, results, league, activity) · the mod in the PES 2021 copies on the host's own PC</td></tr>
 <tr><td class="mono">server/pesserver/turn.py · turnrelay.py · turndtls.py</td><td>the built-in relay: TURN list and credentials (only for this server's players), TURN over TLS, then TURN over DTLS in the game's framing</td></tr>
-<tr><td class="mono">server/pesserver/pesrooms.py · pescoop.py · pesdivisions.py · pesmatchday.py · pestourney.py · pesreplay.py</td><td>the modes built on the function map: Friendly Match Lobby, Online Co-op, Online Divisions, Matchday, the Friends Cup, match replays</td></tr>
-<tr><td class="mono">server/pesserver/pesseason.py · pesbackup.py · pesundo.py · pesdiscord.py</td><td>for the host: seasons of the league table, daily backups with restore, undo for a deleted player, Discord notices</td></tr>
+<tr><td class="mono">server/pesserver/pesrooms.py · pescoop.py · pesdivisions.py · pesmatchday.py · pestourney.py · pescup.py · pesreplay.py</td><td>game modes: Friendly Match Lobby, Online Co-op, Online Divisions, Matchday, Online Tournament, Knockout Cups (groups, bracket, trophy ceremony), Match Replays</td></tr>
+<tr><td class="mono">server/pesserver/liveupdate.py · pesoption.py · gamedb.py · cpkread.py · cpkwrite.py</td><td>Live Update &amp; Extra Update serving, <code>EDIT00000000</code> option-file &amp; patch-CPK conversion, admin Game Data editor</td></tr>
+<tr><td class="mono">server/pesserver/pesseason.py · pesbackup.py · pesundo.py · pesdiscord.py · modversion.py</td><td>host tools: league seasons, daily backups/restore, 30-day player-delete undo, Discord webhooks, mod-version tracking</td></tr>
 <tr><td class="mono">server/mod/</td><td>the mod: <code>dinput8.dll</code> proxy, MinHook hooks, Monocypher signature check; built by <code>mod/build.sh</code> (MinGW); the network test goes to port 8080</td></tr>
 <tr><td class="mono">run.sh · server/packaging/ · pesserver/hostctl.py</td><td>the install line (Linux): fetches the newest program and sets it up as a systemd user service with an apps-menu entry; updates, restart and stop from the admin page; PyInstaller build and smoke test</td></tr>
 </table></div>
@@ -458,18 +466,24 @@ main p,main li,main dd{overflow-wrap:break-word}
 
 <p class="totop"><a href="#contents">↑ Back to contents</a></p>
 <h2 id="open">Open questions</h2>
-<p>Every online function is mapped from the game's code on a separate page, <a href="functions.html"><b>How the online functions work</b></a>: what each command does, what the server must send, all 433 commands and all error codes. The relay, the rating verdict, rooms, Online Divisions, Matchday, one-a-side co-op, the Friends Cup and replays were built from it and tested in the game. What's still open:</p>
+<p>Every online subsystem is mapped from the game's code on <a href="functions.html"><b>Online Functions &amp; Reference</b></a> (including all 433 commands and searchable error codes). What remains open:</p>
 <ul>
-  <li><b>myClub, clans and events:</b> mapped, not built (myClub alone is 125 commands). <a href="functions.html#modes">Details</a> <span class="tag t-unk">OPEN</span></li>
-  <li><b>Co-op with two or three people on a side:</b> the game's player-to-player layer takes exactly one peer, so only one human per side can play. <a href="functions.html#coop">Details</a> <span class="tag t-static">STATIC</span> <span class="tag t-unk">OPEN</span></li>
-  <li><b>Penalty shoot-outs:</b> the server takes the result from the goals both games report; how a match decided on penalties is reported hasn't been checked in the game. <span class="tag t-unk">OPEN</span></li>
-  <li><b>Windows against Linux:</b> the mod gives both the same math, checked on every release, but a real match between a Windows PC and a Linux PC is still waiting for testers. <span class="tag t-unk">OPEN</span></li>
-  <li><b>Not yet played with real games</b> (unit-tested only): the 2026-11-12 limits on the relay, and the handling of a connection that blinks during a search or a match. <span class="tag t-unk">OPEN</span></li>
+  <li><b>myClub, clans and official events:</b> mapped in the command catalogue, not implemented (myClub alone is 125 commands). <a href="functions.html#modes">Details</a> <span class="tag t-unk">OPEN</span></li>
+  <li><b>Co-op with 2 or 3 humans per side:</b> the game's P2P layer takes one peer, so only 1 human per side (with CPU teammates) runs today. <a href="functions.html#coop">Details</a> <span class="tag t-static">STATIC</span> <span class="tag t-unk">OPEN</span></li>
+  <li><b>Cross-platform Windows vs. Linux match:</b> the mod supplies identical musl math on both platforms (verified in CI), awaiting more real-world cross-home test reports. <span class="tag t-unk">OPEN</span></li>
 </ul>
 
 
 <p class="totop"><a href="#contents">↑ Back to contents</a></p>
-<h2 id="log">Changelog</h2>
+<h2 id="log">Milestones &amp; changelog</h2>
+<ul class="log">
+  <li><b>Late Nov 2026 (mod 0.7–0.8.2)</b> — Knockout cups with group stages, ready-made tournaments (World Cup, EURO, UCL), Konami's own bracket screen and trophy ceremony (including after penalty shootouts); option files (<code>EDIT00000000</code>) and community patch CPKs converted automatically to Live Updates + Extra Update graphics; browser-based Game Data editor on the admin page; per-player mod-version tracking.</li>
+  <li><b>2026-11-11 – 12</b> — Hardened built-in TURN relay (authenticated players only, bounded resources), Linux-only single binary (~13 MB), league seasons, daily backups with restore, 30-day player-delete undo, Discord webhooks, and automatic rollback if a server update fails to start.</li>
+  <li><b>2026-11-06 – 08</b> — Built-in TURN/DTLS relay (full 90-min relayed match verified), Friendly Match Lobby, Online Divisions, Matchday, 1-human-per-side Online Co-op (mod 0.5.0), cross-platform musl math (mod 0.4.0), Friends Cup, match replays, and systemd service installer (<code>run.sh</code>).</li>
+  <li><b>2026-11-05</b> — Replaced join scripts with single-file <code>dinput8.dll</code> mod + Ed25519 server identity; mapped all 433 commands and 186 error sites; added in-game news, pre-match notices, and maintenance warnings.</li>
+  <li><b>2026-11-04</b> — Decoded NclMio + Blowfish gate protocol, completed Gate → Account → Menu login, passed NAT test, fixed matchmaking (<code>matching_state: "FINISH"</code>), and played the first complete 90-minute online match 14 hours after the first 152-byte capture.</li>
+</ul>
+<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;color:var(--accent)">Show full day-by-day development log (Nov 4–12)</summary>
 <ul class="log">
   <li><b>2026-11-12</b> — A review of the whole server and its admin page. Safer: the relay only serves this server's players (credentials for an online player, traffic only between players) and is bounded; no password-free admin sign-in through a proxy. Matchmaking: a searching player whose game vanished leaves the queue after 20 s, a reconnect must come from the same install and is paired again at once, a connection that blinks mid-match is not a forfeit. Host: league seasons, daily backups with restore, undo for a deleted player, Discord notices; an update that doesn't start is undone by itself; the server follows a network that comes up late or changes. The old account system, developer hooks and Docker-era leftovers were removed. Unit-tested and checked in a browser; not yet played with real games.</li>
   <li><b>2026-11-11</b> — Linux-only hosting: the Windows and macOS builds were dropped and the program stripped to about 13 MB. The update notice now follows the published release.</li>
@@ -498,11 +512,12 @@ main p,main li,main dd{overflow-wrap:break-word}
   <li><b>2026-11-04</b> — Live redirect working; real client requests reach our server.</li>
   <li><b>2026-11-04</b> — Prior art mined (Nikow5's PES 2021 server work, MGSV/MGO3 server emulators).</li>
 </ul>
+</details>
 <p class="totop"><a href="#contents">↑ Back to contents</a></p>
 </main>
 <footer class="site-foot"><div class="in">
   <p style="margin:0;max-width:42em">PES 2021 Online is an independent fan preservation project. No game files are included or distributed: every player needs their own copy of PES 2021. Not affiliated with Konami; PES and eFootball are trademarks of Konami. Code under the <a href="https://github.com/AzrakHQ/pes2021-online-server/blob/main/LICENSE">MIT license</a>.</p>
-  <span><a href="./">Main page</a> · <a href="./#story">The story</a> · <a href="https://github.com/AzrakHQ/pes2021-online-server">GitHub</a> · <a href="https://github.com/AzrakHQ/pes2021-online-server/issues">Report a problem</a></span>
+  <span><a href="./">Story</a> · <a href="guide.html">Guide</a> · <a href="functions.html">Reference</a> · <a href="https://github.com/AzrakHQ/pes2021-online-server">GitHub</a></span>
 </div></footer>
 <script>
 (function(){

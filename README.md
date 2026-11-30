@@ -15,19 +15,32 @@
   <img alt="Players: Windows, Linux or Steam Deck" src="https://img.shields.io/badge/players-Windows%20%C2%B7%20Linux%20%C2%B7%20Steam%20Deck-3ccf8e?style=flat&labelColor=0d1014&color=3ccf8e">
 </p>
 
+<p align="center">
+  <a href="https://azrakhq.github.io/pes2021-online-server/guide.html"><b>Play &amp; Host Guide</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="https://azrakhq.github.io/pes2021-online-server/"><b>How It Works</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="https://azrakhq.github.io/pes2021-online-server/guide.html#troubleshooting"><b>Troubleshooting</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="server/README.md"><b>For Developers</b></a>
+</p>
+
 ## What works
 
-- **Quick Match**: matchmaking with your friends and full matches, both halves, fouls, cards and half-time.
-- **Online Co-op**: Casual Match, one player per side with CPU teammates.
-- **Online Divisions**: ten divisions, ten-match seasons, promotion and relegation, rating changes and rankings.
-- **Matchday**: one standing event; pick Home or Away and every match adds points for your side.
-- **Friendly Match Lobby**: make a room (with a password if you like), your friend picks it, and you stay in the room for a rematch.
-- **Friends Cup**: a new tournament every month, with its own table under Rankings.
-- **Knockout cups**: World Cup, EURO, Champions League and more ready-made, or your own: groups first, a third-place match, one team per friend, national teams or clubs; level matches go to extra time and penalties; after each match the game's own bracket screen shows who is through; the final ends with Konami's trophy ceremony.
-- **Match replays**: every online match is recorded; watch the newest 20 from Online Tournament → Match Replays.
-- **Profiles and stats**: your avatar, favourite team and comment, Last 20 results, and a ranking of everyone on your server.
-- **Fair play**: leaving a match early counts as a 3–0 loss, and anyone can block an opponent so they're never matched again.
-- **Admin page** for the host: who's online, live matches, results, a league table with seasons, replays, blocking players, backups, Discord notices and one-click updates.
+### Game modes
+- **Quick Match** — instant matchmaking with friends, full 90-minute matches, fouls, cards, and half-time.
+- **Friendly Match Lobby** — create password-protected rooms, pick your friend's room, and stay in the room for rematches.
+- **Online Divisions** — 10 divisions, 10-match seasons, promotion and relegation, Elo ratings, and leaderboards.
+- **Knockout Cups & Online Tournaments** — monthly **Friends Cup** plus custom or ready-made tournaments (World Cup, EURO, Champions League, and more) with optional group stages, one team per friend, extra time & penalties, Konami's own **bracket screen**, and Konami's **trophy ceremony** after the final.
+- **Matchday** — standing Home vs. Away event where every match adds points for your side.
+- **Online Co-op** — Casual Match with one human per side and CPU teammates.
+- **Match Replays** — every online match is recorded; watch the newest 20 from **Online Tournament → Match Replays**.
+
+### Squads, graphics & hosting
+- **Custom squads & patches online** — drop an option file (`EDIT00000000`) or community patch CPK into the server and every player automatically downloads the same squads and graphics via the game's Live Update and Extra Update channels.
+- **Built-in Game Data editor** — edit player stats, names, and team squads directly on the admin page and push updates to everyone.
+- **Profiles, stats & fair play** — avatars, favourite team, Last 20 results, rankings, 3–0 forfeit for early exits, and a Match Block List.
+- **Built-in relay & admin page** — automatic UPnP port forwarding, a built-in TURN/DTLS relay for strict routers, live match dashboard, league seasons, daily backups, Discord webhook notices, and one-click self-healing updates.
 
 ## How to use
 
@@ -46,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/AzrakHQ/pes2021-online-server/main/
 
 ### 2. Invite your friends
 
-Admin page → **Invite friends** → **Copy message**, and send it to your friends.
+Open the admin page → **Invite friends** → **Copy message**, and send it to your friends.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/step2-dark.webp">
@@ -55,8 +68,12 @@ Admin page → **Invite friends** → **Copy message**, and send it to your frie
 
 ### 3. Add the mod (each friend)
 
-Open the link, press **Download the mod**, and put `dinput8.dll` next to `PES2021.exe`.
-On Linux or Steam Deck, also set the game's launch options to `WINEDLLOVERRIDES="dinput8=n,b" %command%`.
+Open the invite link, press **Download the mod**, and place `dinput8.dll` next to `PES2021.exe`.
+On Linux or Steam Deck, also set the game's Steam launch options to:
+
+```text
+WINEDLLOVERRIDES="dinput8=n,b" %command%
+```
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/step3-dark.webp">
@@ -65,12 +82,14 @@ On Linux or Steam Deck, also set the game's launch options to `WINEDLLOVERRIDES=
 
 ### 4. Play
 
-**eFootball** → **Quick Match**. The first time, the game asks for your player name.
+Go to **eFootball → Quick Match**. The first time you connect, the game asks for your player name.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/step4-dark.webp">
   <img src="docs/step4-light.webp" alt="Matchmaking pairs karim and dani, then the match kicks off in the stadium." width="88%">
 </picture></p>
+
+> Want to run knockout cups, load an option file or patch, or set up Tailscale for friends behind CGNAT? Read the **[Play & Host Guide](https://azrakhq.github.io/pes2021-online-server/guide.html)**.
 
 ## FAQ
 
@@ -81,64 +100,51 @@ Free and open source (MIT). No accounts: each copy of the mod is one player, and
 
 <details><summary><b>Can friends outside my home join?</b></summary>
 
-Yes. The server opens your router's ports by itself (UPnP). If it says "Router ports are closed", turn on **UPnP** in
-your router settings and start the server again, or forward the ports it lists.
+Yes. The server opens your router's ports automatically using UPnP and includes a built-in relay. If it warns about closed ports or CGNAT, see the [networking &amp; Tailscale guide](https://azrakhq.github.io/pes2021-online-server/guide.html#far-away).
 </details>
 
 <details><summary><b>A friend can't connect</b></summary>
 
-The host's server has to be running. The mod writes what it tried to `pes2021-online.log` in the game folder.
+Make sure the host's server is running. The mod logs what it tried to `pes2021-online.log` in the game folder. See [Troubleshooting](https://azrakhq.github.io/pes2021-online-server/guide.html#troubleshooting).
 </details>
 
 <details><summary><b>The match ends right after kick-off</b></summary>
 
-Both players download the mod again from the invite link, and the host updates the server
-(admin page → **Server** → **Update now**).
+Both players should download the mod again from the invite link, and the host should update the server (admin page → **Server** → **Update now**).
 </details>
 
-<details><summary><b>How do I update the server?</b></summary>
+<details><summary><b>How do I update or back up the server?</b></summary>
 
-The admin page tells you when a new version is out: press **Update now**. Players and results are kept.
+The admin page tells you when a new version is out—press **Update now** (players and results are kept, and failed updates roll back automatically). The server also creates a daily backup (keeping the last 7) under admin page → **Server** → **Backups**.
 </details>
 
-<details><summary><b>Are players and results backed up?</b></summary>
+<details><summary><b>Can it post in Discord when someone wants to play?</b></summary>
 
-Yes. The server makes a backup every day and keeps the last seven. Admin page → **Server** → **Backups** makes one
-now, downloads one or goes back to one.
+Yes. Go to admin page → **Server** → **Discord** and paste a channel's webhook URL. The server posts when a friend is searching for a match and when a match finishes.
 </details>
 
-<details><summary><b>Can it tell my friends when someone wants to play?</b></summary>
+<details><summary><b>Does the mod change my game files?</b></summary>
 
-Yes, on Discord. Admin page → **Server** → **Discord**: paste a channel's webhook address, and the server posts when
-a friend is looking for a match and when a match ends.
-</details>
-
-<details><summary><b>Does the mod change my game?</b></summary>
-
-No. It changes nothing outside the game folder and nothing in the game's own files. To undo, delete `dinput8.dll`.
-</details>
-
-<details><summary><b>Something else is broken</b></summary>
-
-Run the install line again: it repairs the server and keeps players and results.
-More fixes: [Troubleshooting](server/README.md#troubleshooting).
+No. It touches nothing outside the game folder and never modifies `PES2021.exe`. To uninstall, just delete `dinput8.dll`.
 </details>
 
 <details><summary><b>What doesn't work yet?</b></summary>
 
-myClub, events and official rankings, and Online Co-op with two or three people on a side.
+myClub, official Konami events/rankings, and Online Co-op with two or three humans on the same side.
 </details>
 
 <br>
 
 <p align="center">
-  <a href="https://azrakhq.github.io/pes2021-online-server/"><b>How it works</b></a>
+  <a href="https://azrakhq.github.io/pes2021-online-server/guide.html"><b>Play &amp; Host Guide</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="server/README.md#hosting-tips"><b>Hosting tips</b></a>
+  <a href="https://azrakhq.github.io/pes2021-online-server/"><b>How It Works</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="server/README.md"><b>For developers</b></a>
+  <a href="https://azrakhq.github.io/pes2021-online-server/protocol.html"><b>Protocol Write-up</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="LICENSE"><b>MIT license</b></a>
+  <a href="server/README.md"><b>For Developers</b></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="LICENSE"><b>MIT License</b></a>
 </p>
 
 <p align="center"><sub>A fan preservation project by <a href="https://github.com/AzrakHQ">Azrak</a>. Not affiliated with Konami.</sub></p>
