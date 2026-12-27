@@ -1,6 +1,7 @@
 # Whitelist: only the server, the player setup scripts and the protocol notes are published.
 /*
 !/.gitignore
+!/.gitattributes
 !/README.md
 !/LICENSE
 !/run.sh

@@ -1,6 +1,6 @@
 # Tests the server, builds it as one program for Linux (x64, arm64) and publishes it as the
-# repository's latest release, which run.sh downloads (hosts run Linux only; the Windows job below
-# checks the players' mod, not the server):
+# repository's latest release, which run.sh downloads. build-windows adds
+# the Windows program as pes2021-server-windows-x64.zip; mathcheck checks the players' mod on Windows.
 #   https://github.com/AzrakHQ/pes2021-online-server/releases/latest/download/pes2021-server-<platform>
 name: program
 on:
@@ -96,8 +96,43 @@ jobs:
             server/dist/${{ matrix.file }}*
             server/dist/version.txt
 
+  build-windows:
+    # The Windows program with its start and firewall scripts (windows/README.md), one zip in the release.
+    needs: mod
+    runs-on: windows-latest
+    env: { PYTHONUTF8: "1" }      # the server prints characters the runner's code page lacks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: mod, path: server/mod }
+      - run: pip install pyinstaller==6.22.3 msgpack==1.1.0 cryptography==44.0.1 pyopenssl==25.1.0 pytest
+      - name: Version stamp
+        shell: bash
+        run: |
+          v="$(git log -1 --format=%cd --date=format:%Y-%m-%d) ($(git rev-parse --short=7 HEAD)) Windows"
+          printf 'VERSION = "%s"\nCOMMIT = ""\n' "$v" > server/pesserver/_build.py
+      - name: Windows tests
+        run: python -m pytest -q tests/test_windows.py
+        working-directory: server
+      - name: Build
+        shell: cmd
+        env: { PY: python }
+        run: call server\packaging\build-windows.bat
+      - name: Smoke test
+        run: python server/packaging/smoke.py server/dist/pes2021-server.exe
+        timeout-minutes: 5
+      - name: Zip
+        shell: pwsh
+        run: |
+          Copy-Item server/dist/pes2021-server.exe windows/
+          Compress-Archive -Path windows/* -DestinationPath pes2021-server-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: pes2021-server-windows-x64, path: pes2021-server-windows-x64.zip, if-no-files-found: error }
+
   release:
-    needs: [build, mathcheck]
+    needs: [build, build-windows, mathcheck]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -114,5 +149,5 @@ jobs:
           v="$(cat version.txt)"
           gh release delete program -R "$REPO" --yes --cleanup-tag 2>/dev/null || true
           gh release create program -R "$REPO" --target "$GITHUB_SHA" --latest --title "PES 2021 server $v" \
-            --notes "The server as one program. Start it with the line on the website (it always downloads this newest version), or download the file for your computer and run it. Linux and Steam Deck." \
+            --notes "The server as one program. Start it with the line on the website (it always downloads this newest version), or download the file for your computer and run it. Linux and Steam Deck. Windows: unpack pes2021-server-windows-x64.zip and run start-lan.bat (LAN) or pes2021-server.exe." \
             pes2021-server-* version.txt SHA256SUMS
