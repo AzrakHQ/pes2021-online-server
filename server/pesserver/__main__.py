@@ -9,6 +9,8 @@
   pesserver                   installed: the background server's screen, live (console); else host
   pesserver stop              stop the background server
   pesserver serve ...         development (tools/pes.py restart)
+
+Windows: `host` only (a console window; close it or press Ctrl+C to stop). `host --lan` never leaves the LAN.
 """
 import argparse, asyncio, errno, logging, os, sys
 from . import gate, httpgate, stun
@@ -24,6 +26,9 @@ log = logging.getLogger("pesserver")
 
 def default_data_dir():
     """Where the downloadable program keeps players, results, certificates and the server identity."""
+    if sys.platform == "win32":                 # next to the program, so the folder can be moved as a whole
+        base = os.path.dirname(os.path.realpath(sys.executable)) if getattr(sys, "frozen", False) else os.getcwd()
+        return os.path.join(base, "data")
     return os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "pes2021-server")
 
 
@@ -143,9 +148,17 @@ async def run(a):
         t = asyncio.ensure_future(addresses_changed())
         waiting.add(t); t.add_done_callback(waiting.discard)
     netsetup.ON_CHANGE.append(lambda: loop.call_soon_threadsafe(on_change))
-    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):     # SIGHUP: the terminal window was closed
-        loop.add_signal_handler(sig, stop.set)
+    if sys.platform == "win32":             # no loop.add_signal_handler there
+        for sig in (signal.SIGINT, signal.SIGBREAK):
+            signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop.set))
+        if a.cmd == "host" and hostctl.program() and os.environ.get("PES_OPEN", "1") != "0":
+            hostctl.open_page_windows(a.http_port)
+    else:
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):     # SIGHUP: the terminal window was closed
+            loop.add_signal_handler(sig, stop.set)
     try:
+        while sys.platform == "win32" and not stop.is_set():
+            await asyncio.sleep(0.5)        # Ctrl+C doesn't wake select() on Windows: look twice a second
         await stop.wait()
     finally:
         logging.info("shutting down")
@@ -163,6 +176,8 @@ def _host_setup(a):
     """The downloadable program: settings for this computer."""
     os.makedirs(a.data, exist_ok=True)
     a.db = os.path.join(a.data, "pesserver.db")
+    if a.lan:                                   # nothing outside the LAN: no router ports, no lookups on the internet
+        os.environ.update(UPNP="0", PESSERVER_NO_IPCHECK="1", UPDATE_CHECK="0", PESSERVER_BOOK="")
     a.host, a.codec, a.stun_host = "0.0.0.0", "ncl", None
     a.public_ip = os.environ.get("PUBLIC_IP") or None
     a.auto_net = not a.public_ip
@@ -200,6 +215,8 @@ def main():
                    help="detect LAN/public addresses and open router ports with UPnP")
     h = sub.add_parser("host", help="run the server for players on this computer (the default)")
     h.add_argument("--data", default=default_data_dir(), help="where players and results are kept")
+    h.add_argument("--lan", action="store_true",
+                   help="LAN only: don't open router ports, don't ask the internet for the public address or updates")
     for flag, port in (("--gate-port", 10000), ("--http-port", 8080), ("--https-port", 443), ("--join-port", 80),
                        ("--stun-port", 3478)):
         h.add_argument(flag, type=int, default=int(os.environ.get("PES_" + flag[2:].upper().replace("-", "_"), port)))
@@ -251,10 +268,14 @@ def main():
         from . import netsetup
         netsetup._stop.set()                # (don't sit out the wait for the network)
         raise KeyboardInterrupt
-    for sig in (signal.SIGTERM, signal.SIGHUP):
+    for sig in (signal.SIGTERM, signal.SIGBREAK if sys.platform == "win32" else signal.SIGHUP):
         signal.signal(sig, stopped_early)
     try:
-        asyncio.run(run(a))
+        if sys.platform == "win32":         # the default loop there has no add_reader (httpgate._serve_mux needs it)
+            with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
+                runner.run(run(a))
+        else:
+            asyncio.run(run(a))
     except KeyboardInterrupt:
         hostctl.trial_uncount()             # (stopped before it was up: not a failed start of a new version)
     hostctl.after_shutdown()                # restart into a new version, or hand over to the background service

@@ -41,6 +41,8 @@ def program():
 
 
 def asset():
+    if sys.platform == "win32":
+        return None                             # the releases have no Windows program
     m = platform.machine().lower()
     return {"x86_64": "pes2021-server-linux-x64", "amd64": "pes2021-server-linux-x64",
             "aarch64": "pes2021-server-linux-arm64", "arm64": "pes2021-server-linux-arm64"}.get(m)
@@ -51,6 +53,8 @@ def manageable():
     p = program()
     if not p:
         return False, "This server runs from source code, so update it with git."
+    if sys.platform == "win32":
+        return False, "Windows build: to update, replace the program file with a newer build. Keep the data folder."
     if not asset():
         return False, f"There's no ready-made server program for this computer ({platform.machine()})."
     if not os.access(os.path.dirname(p), os.W_OK):
@@ -325,6 +329,8 @@ def after_shutdown():
             sys.exit(RESTART_EXIT)              # systemd starts a fresh copy (RestartForceExitStatus=75)
         # In a terminal: become the new program in place (same window, same process id). PyInstaller's one-file
         # programs then keep the old copy's unpacked files in /tmp until the server stops; the service avoids it.
+        if sys.platform == "win32":             # (execve there starts a second process and lets this window go)
+            sys.exit(subprocess.call([prog] + sys.argv[1:], env=clean_env() | {"PES_OPEN": "0"}))
         os.execve(prog, [prog] + sys.argv[1:], clean_env())
     if after == "background":
         code, out = _systemctl("start", UNIT_NAME)
@@ -815,9 +821,21 @@ def _answering(port=None, timeout=1.5):
         return False
 
 
+def open_page_windows(port=None):
+    """The host's browser on the admin page. Returns whether Windows took the address."""
+    try:
+        os.startfile(f"http://localhost:{port or _port()}/admin")
+        return True
+    except OSError as e:
+        log.info("couldn't open the browser: %s", e)
+        return False
+
+
 def _open_page(port=None):
     port = port or _port()
     url = f"http://localhost:{port}/admin"
+    if sys.platform == "win32":
+        return url, open_page_windows(port)
     opener = shutil.which("xdg-open")
     if opener and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         subprocess.Popen([opener, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
@@ -838,6 +856,8 @@ def _wait_up(port=None, secs=60):
 def cmd_install(args):
     """run.sh: set up the service and the apps-menu entry, (re)start the server in the background, open the page."""
     prog, data = program(), args.data
+    if sys.platform == "win32":
+        sys.exit("   install is for Linux. On Windows, start the program without options.")
     if not prog:
         sys.exit("   install works for the downloadable program.")
     os.makedirs(data, exist_ok=True)

@@ -1,0 +1,5 @@
+# Line endings that matter whatever the checkout: Windows scripts need CRLF, files sent to Linux players LF
+*.bat text eol=crlf
+*.sh text eol=lf
+server/pesserver/web/*.sh text eol=lf
+server/pesserver/web/*.py text eol=lf
