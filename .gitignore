@@ -8,6 +8,9 @@
 !/.github/
 !/server/
 !/notes/
+!/windows/
+/windows/data/
+/windows/*.exe
 /notes/*
 !/notes/network-map.html
 !/notes/re/
@@ -31,3 +34,5 @@ server/pesserver/_build.py
 server/build/
 server/dist/
 *.spec
+!server/packaging/*.spec
+server/.venv-win/

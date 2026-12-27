@@ -14,7 +14,7 @@ mod if it has none, and this server's mod is replaced when the server hands out 
 version, new addresses). A copy with another server's mod or someone else's dinput8.dll is left alone, and so
 is a copy the host removed the mod from on the admin page. The admin page can turn it off (auto.json).
 """
-import hashlib, json, logging, os, re, threading, time
+import hashlib, json, logging, os, re, subprocess, sys, threading, time
 
 from . import identity
 
@@ -29,7 +29,22 @@ AUTO_EVERY = 60        # seconds between passes
 RESCAN_EVERY = 600     # look for newly installed copies
 
 
+def _steam_roots_windows():
+    import winreg
+    roots = []
+    for hive, key, name in ((winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
+                            (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath")):
+        try:
+            with winreg.OpenKey(hive, key) as k:
+                roots.append(os.path.normpath(winreg.QueryValueEx(k, name)[0]))
+        except OSError:
+            pass
+    return roots + [os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), "Steam")]
+
+
 def _steam_roots():
+    if sys.platform == "win32":
+        return _steam_roots_windows()
     h = os.path.expanduser("~")
     return [os.path.join(h, ".steam/steam"), os.path.join(h, ".local/share/Steam"),
             os.path.join(h, ".var/app/com.valvesoftware.Steam/.local/share/Steam")]
@@ -178,6 +193,8 @@ def status():
     for g in _games():
         dll = _dll_state(os.path.join(g["dir"], "dinput8.dll"))
         override = _override_set(os.path.join(g["prefix"], "user.reg")) if g["prefix"] else None
+        if sys.platform == "win32":
+            override = True                       # Windows loads a DLL next to the program by itself
         out.append({"id": g["id"], "path": g["dir"], "mod": dll, "override": override, "prefix": g["prefix"] or None})
     return out
 
@@ -252,7 +269,14 @@ def set_auto(on):
 
 
 def game_running():
-    """Is PES 2021 running on this computer (under Wine/Proton)?"""
+    """Is PES 2021 running on this computer (under Wine/Proton, or on Windows itself)?"""
+    if sys.platform == "win32":
+        try:
+            r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq PES2021.exe", "/FO", "CSV", "/NH"], capture_output=True,
+                               timeout=20, creationflags=subprocess.CREATE_NO_WINDOW)
+        except (OSError, subprocess.SubprocessError):
+            return True                           # (can't tell: leave the game's folder alone)
+        return r.returncode != 0 or b"pes2021.exe" in r.stdout.lower()
     try:
         pids = [p for p in os.listdir("/proc") if p.isdigit()]
     except OSError:

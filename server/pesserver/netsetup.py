@@ -82,9 +82,20 @@ def lan_ip():
         s.connect(("192.0.2.1", 9))
         return s.getsockname()[0]
     except OSError:
-        return "127.0.0.1"
+        return _lan_ip_no_route()
     finally:
         s.close()
+
+
+def _lan_ip_no_route():
+    """A LAN without a router has no default route: the computer's own private address then, if it has one."""
+    try:
+        own = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        own = []
+    usable = [a for a in own if _ip(a) and _ip(a).is_private and not _ip(a).is_loopback]
+    usable.sort(key=lambda a: _ip(a).is_link_local)         # 169.254.x.x only when there is nothing better
+    return usable[0] if usable else "127.0.0.1"
 
 
 def advertised_addr(svc, sess=None):

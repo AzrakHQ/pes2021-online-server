@@ -1177,7 +1177,11 @@ class _MuxServer:
 
     def close(self):
         self.task.cancel()
-        self.sock.close()
+        if sys.platform == "win32" and not self.task.done():
+            # select() there fails on a socket that is closed while the loop still waits for it
+            self.task.add_done_callback(lambda _: self.sock.close())
+        else:
+            self.sock.close()
 
 
 async def _serve_mux(handler, host, port, tls):
